@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Futuristic 3D Timer</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #1a0026, #000);
+      font-family: 'Orbitron', sans-serif;
+    }
+    #controls {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 12px;
+      z-index: 10;
+    }
+    button {
+      background: linear-gradient(135deg, #a855f7, #80A723);
+      border: none;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 1rem;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(255,215,0,0.4);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 20px rgba(255,215,0,0.6);
+    }
+  </style>
+</head>
+<body>
+  <div id="controls">
+    <button onclick="startTimer()">Start</button>
+    <button onclick="resetTimer()">Reset</button>
+    <button onclick="toggleFullscreen()">Fullscreen</button>
+    <button onclick="toggleRotation()">Rotation On/Off</button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.154/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.154/examples/jsm/loaders/FontLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.154/examples/jsm/geometries/TextGeometry.js"></script>
+
+  <script>
+    // === SETTINGS ===
+    let enableRotation = true; // toggle true/false to enable rotation
+
+    // === THREE.JS SETUP ===
+    let scene = new THREE.Scene();
+    let camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 1000);
+    let renderer = new THREE.WebGLRenderer({antialias: true});
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    // Lights
+    let ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
+    scene.add(ambientLight);
+    let pointLight = new THREE.PointLight(0xffd700, 2, 200);
+    pointLight.position.set(20, 20, 20);
+    scene.add(pointLight);
+
+    // Timer text
+    let timerMesh;
+    let fontLoader = new THREE.FontLoader();
+
+    function createTimerText(text) {
+      if (timerMesh) scene.remove(timerMesh);
+
+      fontLoader.load('https://threejs.org/examples/fonts/helvetiker_bold.typeface.json', function(font) {
+        let geometry = new THREE.TextGeometry(text, {
+          font: font,
+          size: 4,
+          height: 1.5,
+          curveSegments: 8,
+          bevelEnabled: true,
+          bevelThickness: 0.3,
+          bevelSize: 0.2,
+          bevelSegments: 5
+        });
+
+        let material = new THREE.MeshStandardMaterial({
+          color: 0xa855f7,    // Purple core
+          emissive: 0x80A723, // Green glow
+          metalness: 0.8,
+          roughness: 0.3
+        });
+
+        timerMesh = new THREE.Mesh(geometry, material);
+        timerMesh.position.set(-10, 0, 0);
+        scene.add(timerMesh);
+      });
+    }
+
+    camera.position.z = 25;
+
+    // === TIMER LOGIC ===
+    let duration = 5 * 60; // default 5 minutes
+    let timeLeft = duration;
+    let timerInterval = null;
+
+    function updateTimer() {
+      let minutes = Math.floor(timeLeft / 60);
+      let seconds = timeLeft % 60;
+      let display = `${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`;
+      createTimerText(display);
+    }
+
+    function startTimer() {
+      if (timerInterval) return;
+      timerInterval = setInterval(() => {
+        if (timeLeft > 0) {
+          timeLeft--;
+          updateTimer();
+        } else {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+      }, 1000);
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timeLeft = duration;
+      updateTimer();
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+      }
+    }
+
+    function toggleRotation() {
+      enableRotation = !enableRotation;
+    }
+
+    // === ANIMATION LOOP ===
+    function animate() {
+      requestAnimationFrame(animate);
+      if (timerMesh && enableRotation) {
+        timerMesh.rotation.y += 0.002; // subtle rotation
+      }
+      renderer.render(scene, camera);
+    }
+
+    // Initial render
+    updateTimer();
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
